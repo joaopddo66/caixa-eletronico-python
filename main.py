@@ -1,3 +1,4 @@
+from operacoes import deposit, check_balance
 import sqlite3
 connection = sqlite3.connect("BANK.db")
 cursor = connection.cursor()
@@ -82,21 +83,16 @@ while True:
             status = 1
             break
 
-        if action_menu == 2:  #depositar      
-            while True:
-                amount = float(input('How much would you like to deposit?\nR$'))
-                if amount >= 0.0:
-                    cursor.execute("UPDATE BANK SET balance = balance + ? WHERE username = ?", (amount, user))
-                    connection.commit()
-                    break
-                else:
-                    print('Invalid number.')
+        if action_menu == 1:
+            print('Balance: $', check_balance(user, cursor))
+
+        if action_menu == 2:
+            print(deposit(user, cursor))
 
         if action_menu == 3: #sacar
+            balance = check_balance(user, cursor)
             while True:
                 withdraw = float(input('How much would you like to withdraw?\nR$'))
-                cursor.execute("SELECT balance FROM BANK WHERE username = ?", (user,))
-                balance = cursor.fetchone()[0]
                 if withdraw >= 0 and withdraw <= balance:
                     cursor.execute("UPDATE BANK SET balance = balance - ? WHERE username = ?", (withdraw, user))
                     connection.commit()
