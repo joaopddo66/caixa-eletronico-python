@@ -1,3 +1,4 @@
+import sqlite3
 def check_balance(user, cursor):
     cursor.execute("SELECT balance FROM BANK WHERE username = ?", (user,))
     balance = cursor.fetchone()[0]
@@ -20,24 +21,42 @@ def login(cursor):
     result = cursor.fetchone()
     if result is not None:
         login_attempts = 3
-        for i in range(3):
+        while login_attempts > 0:
             login_password = input('Enter your password: ')
-            if login_password != '':
+            if login_password == '':
+                print("Password cannot be empty.")
+                continue
+            else:
                 cursor.execute("SELECT password FROM BANK WHERE username = ? AND password = ?", (login_username, login_password))
                 result = cursor.fetchone()
                 if result is not None:
-                    global user, status
-                    status = 2
-                    user = login_username
-                    break
+                    return 2, login_username
                 else:
                     login_attempts -= 1
                     print(f'Incorrect password. Attempts remaining: {login_attempts}.')
                     if login_attempts == 0:
                         print('Your account has been locked.')
                         exit()
-            else:
-                print("Password cannot be empty.")
-                break
     else:
         print("User not found.")
+        return 1, None
+
+    return 1, None
+
+def create_account(cursor):
+    username = input("Choose a username: ")
+    while username == "":
+        print("Invalid username.")
+        username = input("Choose a username: ")
+    password = input('Choose a password: ')
+    while password == "":
+        print("Invalid password")
+        password = input('Choose a password: ')
+    try:
+        cursor.execute("INSERT INTO BANK (username, password) VALUES (?, ?)", (username, password))
+        cursor.connection.commit()
+        return 2, username
+
+    except sqlite3.IntegrityError:
+        print("That username is already taken.")
+        return 1, None

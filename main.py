@@ -1,17 +1,16 @@
-from operacoes import deposit, check_balance
+from operacoes import deposit, check_balance, login, create_account
 import sqlite3
 connection = sqlite3.connect("BANK.db")
 cursor = connection.cursor()
 cursor.execute("""CREATE TABLE IF NOT EXISTS BANK (
     username TEXT UNIQUE,
     password TEXT,
-    balance REAL DEFAULT 0
+    balance REAL DEFAULT 0,
+    blocked INTEGER DEFAULT 0
     )"""
 )
 connection.commit()
 status = 1
-username = ''
-password = ''
 balance = 0.00 
 while True:
     while status == 1:
@@ -21,55 +20,10 @@ while True:
             print('Invalid option.')
         if action == '3':
             exit()
-
-        while action == "1":
-            username = input("Choose a username: ")
-            while username == "":
-                print("Invalid username.")
-                username = input("Choose a username: ")
-            password = input('Choose a password: ')
-            while password == "":
-                print("Invalid password")
-                password = input('Choose a password: ')
-            try:
-                cursor.execute("INSERT INTO BANK (username, password) VALUES (?, ?)", (username, password))
-                connection.commit()
-                user = username
-                status = 2
-                
-                break
-
-            except sqlite3.IntegrityError:
-                print("That username is already taken.")
-                break
-    
-
+        if action == "1":
+            status, user = create_account(cursor)
         if action == "2":
-            login_username = input('Enter your username: ')
-            cursor.execute("SELECT username FROM BANK WHERE username = ?", (login_username,))
-            result = cursor.fetchone()
-            if result is not None:
-                user = login_username
-                login_attempts = 3
-                for i in range(3):
-                    login_password = input('Enter your password: ')
-                    if login_password != '':
-                        cursor.execute("SELECT password FROM BANK WHERE username = ? AND password = ?", (login_username, login_password))
-                        result = cursor.fetchone()
-                        if result is not None:
-                            status = 2
-                            break
-                        else:
-                            login_attempts -= 1
-                            print(f'Incorrect password. Attempts remaining: {login_attempts}.')
-                            if login_attempts == 0:
-                                print('Your account has been locked.')
-                                exit()
-                    else:
-                        print("Password cannot be empty.")
-                        break
-            else:
-                print("User not found.")
+            status, user = login(cursor)
 
 
 
